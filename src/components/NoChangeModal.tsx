@@ -312,4 +312,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default NoChangeModal;
+export default React.memo(NoChangeModal);

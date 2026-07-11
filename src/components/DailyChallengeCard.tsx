@@ -292,4 +292,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default DailyChallengeCard;
+export default React.memo(DailyChallengeCard);

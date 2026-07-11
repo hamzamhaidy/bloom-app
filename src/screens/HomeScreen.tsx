@@ -128,6 +128,11 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
     navigation.navigate('About');
   };
 
+  const handleChallengePress = (challenge: Challenge) => {
+    // Modal removed - do nothing for now
+    console.log('Challenge pressed:', challenge.text);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -137,26 +142,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerContent}>
-            <View style={styles.textContainer}>
-              <Text style={styles.greeting}>Welcome Back! 👋</Text>
-              <Text 
-                style={styles.personalityLabel} 
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-              >
-                You're a {personalityLabel}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.profileButton}
-              onPress={handleViewResult}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="person-circle-outline" size={36} color={colors.primary} />
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.greeting}>Welcome Back! 👋</Text>
         </View>
 
         {/* Daily Challenge Section */}
@@ -178,6 +164,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <ChallengeTimeline 
               challenges={allChallenges}
               currentChallengeId={dailyChallenge?.challenge.id}
+              onChallengePress={handleChallengePress}
             />
           </View>
         )}
@@ -345,40 +332,15 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
   
-  // Header - Responsive layout that ensures icon is always visible
+  // Header
   header: {
     marginBottom: spacing.xl,
     paddingHorizontal: spacing.lg,
   },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-  },
-  textContainer: {
-    flex: 1,
-    marginRight: spacing.md,
-    minWidth: 0, // Critical: allows text to shrink below content size
-  },
   greeting: {
-    fontSize: typography.fontSize.lg,
-    fontFamily: typography.fontFamily.regular,
-    color: colors.textSecondary,
-    marginBottom: spacing.xs,
-  },
-  personalityLabel: {
-    fontSize: typography.fontSize.xxl,
+    fontSize: typography.fontSize.xl,
     fontFamily: typography.fontFamily.bold,
     color: colors.text,
-    flexWrap: 'wrap',
-  },
-  profileButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0, // Critical: prevents icon from shrinking
-    flexGrow: 0,   // Critical: prevents icon from growing
   },
   
   // Challenge Card Container - Responsive

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { spacing, borderRadius } from '../theme/spacing';
@@ -9,11 +9,13 @@ import { Challenge } from '../constants/challenges';
 interface ChallengeTimelineProps {
   challenges: Challenge[];
   currentChallengeId?: string;
+  onChallengePress?: (challenge: Challenge) => void;
 }
 
 const ChallengeTimeline: React.FC<ChallengeTimelineProps> = ({ 
   challenges, 
-  currentChallengeId 
+  currentChallengeId,
+  onChallengePress,
 }) => {
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -47,7 +49,7 @@ const ChallengeTimeline: React.FC<ChallengeTimelineProps> = ({
       <ScrollView 
         style={styles.timeline}
         showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
+        nestedScrollEnabled={true}
       >
         {challenges.map((challenge, index) => {
           const isCurrentChallenge = challenge.id === currentChallengeId;
@@ -76,10 +78,20 @@ const ChallengeTimeline: React.FC<ChallengeTimelineProps> = ({
               </View>
 
               {/* Challenge Card */}
-              <View style={[
-                styles.challengeCard,
-                isCurrentChallenge && styles.challengeCardActive,
-              ]}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                disabled={false}
+                onPress={() => {
+                  console.log('Challenge pressed:', challenge.text);
+                  if (onChallengePress) {
+                    onChallengePress(challenge);
+                  }
+                }}
+                style={[
+                  styles.challengeCard,
+                  isCurrentChallenge && styles.challengeCardActive,
+                ]}
+              >
                 <View style={styles.challengeHeader}>
                   <Ionicons 
                     name={challenge.icon as any} 
@@ -118,7 +130,7 @@ const ChallengeTimeline: React.FC<ChallengeTimelineProps> = ({
                     <Text style={styles.todayText}>Today's Challenge</Text>
                   </View>
                 )}
-              </View>
+              </TouchableOpacity>
             </View>
           );
         })}
@@ -128,7 +140,7 @@ const ChallengeTimeline: React.FC<ChallengeTimelineProps> = ({
       <View style={styles.footer}>
         <Ionicons name="information-circle-outline" size={16} color={colors.textTertiary} />
         <Text style={styles.footerText}>
-          Complete today's challenge to unlock the next one
+          Tap any challenge to see benefits and motivation • Complete today's to unlock the next
         </Text>
       </View>
     </View>
@@ -308,4 +320,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default ChallengeTimeline;
+export default React.memo(ChallengeTimeline);

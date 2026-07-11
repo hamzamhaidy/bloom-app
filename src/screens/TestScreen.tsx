@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Alert, ScrollView, TouchableOpacity, Image, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,8 +12,11 @@ import { spacing, borderRadius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { calculateScore } from '../utils/scoring';
 import { saveLastResult, addToHistory } from '../utils/storage';
+import { getBaselineResult } from '../utils/profileStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Test'>;
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const likertOptions = [
   { label: 'Strongly Disagree', value: 1 },
@@ -90,7 +93,7 @@ const TestScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const handleExitTest = () => {
+  const handleExitTest = async () => {
     Alert.alert(
       'Exit Test?',
       'Are you sure you want to exit? Your progress will be lost.',
@@ -102,7 +105,15 @@ const TestScreen: React.FC<Props> = ({ navigation }) => {
         {
           text: 'Exit',
           style: 'destructive',
-          onPress: () => navigation.goBack(),
+          onPress: async () => {
+            // Check if user has baseline - if yes go to Home, otherwise to Welcome
+            const baseline = await getBaselineResult();
+            if (baseline) {
+              navigation.replace('Home');
+            } else {
+              navigation.replace('Welcome');
+            }
+          },
         },
       ]
     );
@@ -145,6 +156,15 @@ const TestScreen: React.FC<Props> = ({ navigation }) => {
       >
         {/* Question Card */}
         <View style={styles.questionCard}>
+          {/* Mascot Image - Top Right */}
+          <View style={styles.mascotContainer}>
+            <Image
+              source={require('../../assets/onb/QSA.webp')}
+              style={styles.mascotImage}
+              resizeMode="contain"
+            />
+          </View>
+
           {/* Question Number Badge */}
           <View style={styles.questionBadge}>
             <View style={styles.badgeIconContainer}>
@@ -285,6 +305,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
+    paddingTop: Math.min(spacing.xl, SCREEN_WIDTH * 0.1),
     paddingBottom: spacing.xxxl,
   },
   
@@ -299,6 +320,20 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 4,
+    position: 'relative',
+    overflow: 'visible',
+  },
+  mascotContainer: {
+    position: 'absolute',
+    top: Math.min(-28, -(SCREEN_WIDTH * 0.07)),
+    right: spacing.md,
+    width: Math.min(56, SCREEN_WIDTH * 0.14),
+    height: Math.min(56, SCREEN_WIDTH * 0.14),
+    zIndex: 10,
+  },
+  mascotImage: {
+    width: '100%',
+    height: '100%',
   },
   questionBadge: {
     flexDirection: 'row',

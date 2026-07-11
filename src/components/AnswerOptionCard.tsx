@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AnswerOptionCard;
+export default React.memo(AnswerOptionCard);

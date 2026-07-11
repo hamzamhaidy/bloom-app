@@ -352,4 +352,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default PersonalitySwitchModal;
+export default React.memo(PersonalitySwitchModal);

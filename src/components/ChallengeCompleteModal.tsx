@@ -458,4 +458,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default ChallengeCompleteModal;
+export default React.memo(ChallengeCompleteModal);

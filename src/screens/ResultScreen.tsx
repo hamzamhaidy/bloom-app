@@ -10,6 +10,7 @@ import DailyChallengeCard from '../components/DailyChallengeCard';
 import PersonalitySwitchModal from '../components/PersonalitySwitchModal';
 import ChallengeCompleteModal from '../components/ChallengeCompleteModal';
 import NoChangeModal from '../components/NoChangeModal';
+import HomeDiscoveryModal from '../components/HomeDiscoveryModal';
 import { colors } from '../theme/colors';
 import { spacing, borderRadius } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -41,11 +42,23 @@ const ResultScreen: React.FC<Props> = ({ navigation, route }) => {
   const [showSwitchModal, setShowSwitchModal] = useState(false);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [showNoChangeModal, setShowNoChangeModal] = useState(false);
+  const [showHomeDiscovery, setShowHomeDiscovery] = useState(false);
   const [oldPersonality, setOldPersonality] = useState<{ label: string; color: string } | null>(null);
 
   useEffect(() => {
     initializeResult();
   }, []);
+
+  // Show Home Discovery Modal after 3 seconds for first-time users
+  useEffect(() => {
+    if (isFirstTime && !loading) {
+      const timer = setTimeout(() => {
+        setShowHomeDiscovery(true);
+      }, 3000); // 3 seconds delay
+
+      return () => clearTimeout(timer);
+    }
+  }, [isFirstTime, loading]);
 
   const initializeResult = async () => {
     // Check if there's an existing baseline to determine if this is first-time
@@ -181,6 +194,15 @@ const ResultScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const handleGoHome = () => {
     navigation.navigate('Home');
+  };
+
+  const handleHomeDiscoveryGoHome = () => {
+    setShowHomeDiscovery(false);
+    navigation.replace('Home');
+  };
+
+  const handleHomeDiscoveryStay = () => {
+    setShowHomeDiscovery(false);
   };
 
   return (
@@ -387,6 +409,13 @@ const ResultScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={showNoChangeModal}
         onClose={() => setShowNoChangeModal(false)}
         personalityLabel={content.title}
+      />
+
+      {/* Home Discovery Modal - Shows after 3 seconds for first-time users */}
+      <HomeDiscoveryModal
+        visible={showHomeDiscovery}
+        onGoHome={handleHomeDiscoveryGoHome}
+        onStayHere={handleHomeDiscoveryStay}
       />
     </SafeAreaView>
   );

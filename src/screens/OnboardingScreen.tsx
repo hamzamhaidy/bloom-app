@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,10 @@ import {
   TouchableOpacity,
   Dimensions,
   FlatList,
+  Animated,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,7 +30,8 @@ interface OnboardingPage {
   id: string;
   title: string;
   subtitle: string;
-  icon: string;
+  icon?: string;
+  image?: any;
   features?: { icon: string; text: string }[];
   gradient: string[];
 }
@@ -38,47 +41,38 @@ const onboardingPages: OnboardingPage[] = [
     id: '1',
     title: 'Understand Your\nSocial Style',
     subtitle: 'Discover your unique personality and unlock a personalized path to balanced growth',
-    icon: 'person-circle',
+    image: require('../../assets/onb/QSA.webp'),
     gradient: ['#319795', '#2C7A7B'],
   },
   {
     id: '2',
     title: 'Quick Self-\nAssessment',
     subtitle: 'Answer 30 thoughtful questions to reveal where you fall on the personality spectrum',
-    icon: 'checkmark-circle',
-    features: [
-      { icon: 'document-text-outline', text: '30 Questions' },
-      { icon: 'time-outline', text: '5-10 Minutes' },
-      { icon: 'shield-checkmark-outline', text: '100% Private' },
-      { icon: 'analytics-outline', text: '7-Tier System' },
-    ],
+    image: require('../../assets/onb/SA.webp'),
     gradient: ['#4299E1', '#3182CE'],
   },
   {
     id: '3',
     title: 'Your Personalized\nGrowth Journey',
     subtitle: 'Receive daily challenges tailored to your personality to help you grow and balance',
-    icon: 'rocket',
-    features: [
-      { icon: 'calendar-outline', text: 'Daily Challenges' },
-      { icon: 'flame-outline', text: 'Build Streaks' },
-      { icon: 'trending-up-outline', text: 'Track Progress' },
-      { icon: 'heart-outline', text: 'Balanced Skills' },
-    ],
+    image: require('../../assets/onb/grwth.webp'),
     gradient: ['#9F7AEA', '#805AD5'],
   },
   {
     id: '4',
     title: 'Ready to\nBegin?',
     subtitle: 'Take the assessment, discover your personality, and start your daily growth journey today',
-    icon: 'sparkles',
+    image: require('../../assets/onb/WLCM.webp'),
     gradient: ['#48BB78', '#38A169'],
   },
 ];
 
+const AnimatedFlatList = Animated.FlatList;
+
 const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
   const [currentPage, setCurrentPage] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const scrollX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     checkOnboardingStatus();
@@ -99,11 +93,11 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
     // Otherwise, show onboarding screens
   };
 
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const page = Math.round(offsetX / SCREEN_WIDTH);
     setCurrentPage(page);
-  };
+  }, []);
 
   const handleNext = () => {
     if (currentPage < onboardingPages.length - 1) {
@@ -130,19 +124,29 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
   const renderPage = ({ item }: { item: OnboardingPage }) => (
     <View style={styles.page}>
       <View style={styles.pageContent}>
-        {/* Icon Section */}
-        <LinearGradient
-          colors={item.gradient as [string, string, ...string[]]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.iconContainer}
-        >
-          <Ionicons 
-            name={item.icon as any} 
-            size={Math.min(70, SCREEN_WIDTH * 0.18)} 
-            color={colors.textInverse} 
-          />
-        </LinearGradient>
+        {/* Image/Icon Section */}
+        {item.image ? (
+          <View style={styles.imageContainer}>
+            <Image
+              source={item.image}
+              style={styles.characterImage}
+              resizeMode="contain"
+            />
+          </View>
+        ) : (
+          <LinearGradient
+            colors={item.gradient as [string, string, ...string[]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.iconContainer}
+          >
+            <Ionicons 
+              name={item.icon as any} 
+              size={Math.min(70, SCREEN_WIDTH * 0.18)} 
+              color={colors.textInverse} 
+            />
+          </LinearGradient>
+        )}
 
         {/* Text Content */}
         <View style={styles.textContent}>
@@ -194,15 +198,19 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
       )}
 
       {/* Pages */}
-      <FlatList
+      <AnimatedFlatList
         ref={flatListRef}
         data={onboardingPages}
         renderItem={renderPage}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item: OnboardingPage) => item.id}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: false }
+        )}
+        onMomentumScrollEnd={handleMomentumScrollEnd}
         scrollEventThrottle={16}
         bounces={false}
       />
@@ -211,15 +219,45 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
       <View style={styles.bottomSection}>
         {/* Pagination Dots */}
         <View style={styles.pagination}>
-          {onboardingPages.map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.dot,
-                index === currentPage && styles.dotActive,
-              ]}
-            />
-          ))}
+          {onboardingPages.map((_, index) => {
+            const inputRange = [
+              (index - 1) * SCREEN_WIDTH,
+              index * SCREEN_WIDTH,
+              (index + 1) * SCREEN_WIDTH,
+            ];
+            const dotWidth = scrollX.interpolate({
+              inputRange,
+              outputRange: [10, 32, 10],
+              extrapolate: 'clamp',
+            });
+            const dotOpacity = scrollX.interpolate({
+              inputRange,
+              outputRange: [0.3, 1, 0.3],
+              extrapolate: 'clamp',
+            });
+            const dotColor = scrollX.interpolate({
+              inputRange,
+              outputRange: [
+                colors.textTertiary,
+                '#319795',
+                colors.textTertiary,
+              ],
+              extrapolate: 'clamp',
+            });
+            return (
+              <Animated.View
+                key={index}
+                style={[
+                  styles.animatedDot,
+                  {
+                    width: dotWidth,
+                    opacity: dotOpacity,
+                    backgroundColor: dotColor,
+                  },
+                ]}
+              />
+            );
+          })}
         </View>
 
         {/* CTA Button */}
@@ -294,10 +332,23 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   
+  // Image
+  imageContainer: {
+    width: Math.min(220, SCREEN_WIDTH * 0.55),
+    height: Math.min(220, SCREEN_WIDTH * 0.55),
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: Math.min(spacing.xs, SCREEN_WIDTH * 0.015),
+  },
+  characterImage: {
+    width: '100%',
+    height: '100%',
+  },
+  
   // Text
   textContent: {
     alignItems: 'center',
-    marginBottom: spacing.md + spacing.sm,
+    marginBottom: Math.min(spacing.md, SCREEN_WIDTH * 0.035),
     width: '100%',
   },
   title: {
@@ -305,7 +356,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily.bold,
     color: colors.text,
     textAlign: 'center',
-    marginBottom: spacing.md,
+    marginBottom: Math.min(spacing.sm, SCREEN_WIDTH * 0.025),
     lineHeight: Math.min(typography.fontSize.xxxl, SCREEN_WIDTH * 0.08) * 1.3,
     paddingHorizontal: spacing.sm,
   },
@@ -376,18 +427,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
-    gap: spacing.xs,
+    marginBottom: spacing.lg,
+    gap: spacing.xs + 2,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-  },
-  dotActive: {
-    width: 24,
-    backgroundColor: colors.primary,
+  animatedDot: {
+    height: 10,
+    borderRadius: 5,
   },
   
   // CTA Button
